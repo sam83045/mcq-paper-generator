@@ -29,6 +29,21 @@ approach, the answer-key verification gate, the tagging heuristics are all
 measured and documented in `CLAUDE.md`. The platform reuses that logic behind
 a service boundary; it does not re-derive it.
 
+**RESOLVED 2026-07-29 — repo layout: `qbank/` promoted to the repo root,
+`mvp/` frozen.** Phase 1 was initially built inside `mvp/webapp/` as a
+low-stakes default; once it actually shipped, that placement stopped making
+sense — this doc's own opening line says `mvp/` "is not the platform."
+Executed: `qbank/` moved from `mvp/qbank/` to the repo root as the single
+shared package; the platform moved to a new top-level `app/` (containing
+`app/webapp/`); `requirements.txt`, `Dockerfile`, `Dockerfile.gpu` moved to
+the repo root; a new `data/` directory (gitignored) holds the platform's
+live database and working files, kept separate from `mvp/`'s frozen demo
+artifacts (`sample.pdf`, `questions.db`, `work/`) used to reproduce
+`FINDINGS.md`. `mvp/` no longer grows — it stays runnable (via updated
+paths in `mvp/README.md` / `mvp/run_all.sh`) purely to reproduce the
+originally measured numbers. Verified by re-running phase 1's job-queue
+demo from the new location: byte-identical results to the pre-move run.
+
 ---
 
 ## 2. End-to-end flow
@@ -415,3 +430,6 @@ decision:
     HTML + HTMX, confirmed after phase 1 shipped with it** — no React, no
     separate frontend build/codebase, including for the upcoming HITL review
     screen. (§4b)
+12. ~~Should the platform keep growing inside mvp/?~~ **RESOLVED 2026-07-29:
+    no — `qbank/` promoted to the repo root, platform moved to a new `app/`,
+    `mvp/` frozen as a historical record.** (§1)
