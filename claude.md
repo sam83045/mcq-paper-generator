@@ -15,15 +15,25 @@ Three independent programs sharing one SQLite database:
 
 ```
 papers/*.pdf ─► [ingest] ─► questions.db ─► [generate] ─► paper.pdf
-                 (GPU)       + assets/      [webapp]   ─► browser (not built)
+                 (GPU)       + assets/      [webapp]   ─► browser
 ```
 
 The split matters: ingest is offline/batch and may be slow; generate and the
-(future) webapp are pure DB queries and must stay fast and GPU-free.
+webapp are pure DB queries and must stay fast and GPU-free.
 
-Current state: **MVP, ingest + generate working end-to-end and measured.**
-See `FINDINGS.md` for accuracy numbers, `docs/architecture.md` for the full
-intended design.
+**Repo layout, post-MVP:** `qbank/` (the pipeline itself) lives at the repo
+root — promoted out of `mvp/` once the production platform started reusing
+it. `app/` is that platform (FastAPI + Jinja2 + HTMX webapp, a background
+worker, a `job` table for the GPU queue — see `docs/architecture.md`).
+`mvp/` is now a **frozen historical record**: the original CLI-only slice,
+exactly as measured, kept for reproducibility (see `mvp/FINDINGS.md` and
+`mvp/README.md`). Don't add new platform features to `mvp/` — that's `app/`'s
+job; everything in `mvp/` should still exactly reproduce its recorded
+numbers if you re-run it.
+
+Current state: **MVP measured (see `mvp/FINDINGS.md`); platform build
+underway per `docs/architecture.md`** — phase 1 (job queue, worker,
+dashboard) is done and tested.
 
 ## Target machine
 
@@ -38,18 +48,32 @@ installed. 4 GB is the binding constraint on every model choice:
 
 ## Run
 
+All commands run from the **repo root** — `qbank/` lives there now, not
+inside `mvp/`. This reproduces the frozen MVP measurement:
+
 ```bash
 pip install -r requirements.txt
 
-python -m qbank.ingest sample.pdf --db questions.db --work work --engine rapidocr
-python -m qbank.generate blueprints/std1_mixed_20.yaml --db questions.db \
-       --out out/paper.pdf --key out/answer_key.pdf
-python verify/score.py questions.db verify/ground_truth.json
+python -m qbank.ingest mvp/sample.pdf --db mvp/questions.db --work mvp/work --engine rapidocr
+python -m qbank.generate mvp/blueprints/std1_mixed_20.yaml --db mvp/questions.db \
+       --out mvp/out/paper.pdf --key mvp/out/answer_key.pdf
+python mvp/verify/score.py mvp/questions.db mvp/verify/ground_truth.json
 ```
 
-`run_all.sh` chains all three (bash; on Windows run the commands directly or use
-Git Bash). `generate.py` reads figure crops from `./assets`, so copy
-`work/assets` to the repo root after ingest — that's what `run_all.sh` does.
+`mvp/run_all.sh` chains all three (bash; on Windows run the commands directly
+or use Git Bash — run it from the repo root, not from inside `mvp/`).
+`generate.py` reads figure crops relative to its own cwd (`assets_root="."`),
+so this only works when `generate.py` is invoked from the same directory
+`ingest.py` was — i.e. the repo root, per the commands above.
+
+For the actual platform (not the frozen MVP), run `app/webapp/` instead —
+see `docs/architecture.md` §4a/§7 and `app/webapp/main.py` /
+`app/webapp/worker.py` for the two processes you need running:
+
+```bash
+python -m app.webapp.worker              # background job worker (separate terminal)
+uvicorn app.webapp.main:app --reload     # the dashboard, at http://127.0.0.1:8000
+```
 
 **Always re-run `verify/score.py` after touching `segment.py`.** It is the only
 thing standing between you and a confident-looking regression. Current baseline,

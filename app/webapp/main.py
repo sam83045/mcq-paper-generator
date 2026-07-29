@@ -1,9 +1,10 @@
 """
 The website.
 
-This is the part a person actually opens in their browser. Run it with:
+This is the part a person actually opens in their browser. Run it (from the
+repo root, so qbank/ and app/ are both importable) with:
 
-    uvicorn webapp.main:app --reload
+    uvicorn app.webapp.main:app --reload
 
 It talks to the SAME questions.db file as the worker (worker.py), but it
 never runs any slow OCR/GPU work itself - all it does is:
@@ -27,8 +28,13 @@ from fastapi.templating import Jinja2Templates
 
 from qbank import db, jobs
 
-DB_PATH = "questions.db"
-SAMPLE_PDF = "sample.pdf"
+# This app is meant to be run from the repo root. data/ holds the platform's
+# own live database and working files - separate from mvp/, which is frozen
+# as a historical record of the original measured MVP run (see FINDINGS.md).
+DB_PATH = "data/questions.db"
+# Phase 2 replaces this with a real upload form. Until then, the "Run
+# ingest" button just re-scans the one demo file we already have.
+SAMPLE_PDF = "mvp/sample.pdf"
 
 app = FastAPI(title="Question Bank - Job Dashboard")
 

@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
+# Run this from the REPO ROOT, not from inside mvp/ - qbank/ was promoted
+# out of mvp/ to the repo root once the production platform (app/) started
+# reusing it. See docs/architecture.md. This script still reproduces the
+# original MVP measurement exactly; only the paths changed.
 set -e
-python -m qbank.ingest sample.pdf --db questions.db --work work --engine "${1:-rapidocr}"
-rm -rf assets && cp -r work/assets .
-python -m qbank.generate blueprints/std1_mixed_20.yaml --db questions.db \
-       --out out/paper.pdf --key out/answer_key.pdf
-python verify/score.py questions.db verify/ground_truth.json
+python -m qbank.ingest mvp/sample.pdf --db mvp/questions.db --work mvp/work --engine "${1:-rapidocr}"
+rm -rf mvp/assets && cp -r mvp/work/assets mvp/assets
+python -m qbank.generate mvp/blueprints/std1_mixed_20.yaml --db mvp/questions.db \
+       --out mvp/out/paper.pdf --key mvp/out/answer_key.pdf
+python mvp/verify/score.py mvp/questions.db mvp/verify/ground_truth.json

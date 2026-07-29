@@ -13,6 +13,10 @@ mvp/*.png
 # Copyrighted source scan - do not redistribute (see CLAUDE.md "Copyright note")
 mvp/sample.pdf
 
+# --- app/ platform: live runtime state (database, ingest working files) ---
+# Separate from mvp/'s frozen historical demo data above.
+/data/
+
 # Python
 __pycache__/
 *.pyc

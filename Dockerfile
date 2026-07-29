@@ -1,7 +1,8 @@
-# Runtime for the qbank pipeline. Exists mainly to sidestep WeasyPrint's
-# GTK/Pango/Cairo dependency on Windows (no system installer, no conda).
-# Bake only the OS + Python deps here; the mvp/ source is bind-mounted at
-# run time so code edits show up without a rebuild.
+# Runtime for the qbank pipeline + app/ webapp. Exists mainly to sidestep
+# WeasyPrint's GTK/Pango/Cairo dependency on Windows (no system installer,
+# no conda). Bake only the OS + Python deps here; the repo root is bind-
+# mounted at run time (qbank/, app/, mvp/, data/) so code edits show up
+# without a rebuild.
 FROM python:3.11-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \

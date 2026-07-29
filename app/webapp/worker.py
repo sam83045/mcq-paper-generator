@@ -2,8 +2,9 @@
 The background worker.
 
 This is the ONLY program allowed to touch the GPU/OCR pipeline. It runs as
-its own separate process (start it with `python -m webapp.worker`), completely
-apart from the website (main.py). All day long it does the same simple loop:
+its own separate process - start it from the repo root with
+`python -m app.webapp.worker` - completely apart from the website (main.py).
+All day long it does the same simple loop:
 
     1. Look in the job table for the oldest job still waiting ("queued").
     2. If there is one, mark it "running" and actually do the work.
@@ -29,7 +30,11 @@ import traceback
 from qbank import db, jobs
 from qbank.ingest import run as run_ingest
 
-DB_PATH = "questions.db"
+# Same data/ directory main.py uses - both processes must point at the same
+# database file. See the comment in main.py for why this isn't just
+# "questions.db" the way the old mvp/ CLI scripts had it.
+DB_PATH = "data/questions.db"
+WORK_DIR = "data/work"
 
 
 def handle_ingest_job(con, job) -> dict:
@@ -46,7 +51,7 @@ def handle_ingest_job(con, job) -> dict:
 
     jobs.update_progress(con, job["id"], f"Scanning {pdf_path} with {engine}...")
 
-    stats = run_ingest(pdf_path, db_path=DB_PATH, engine_name=engine, work="work")
+    stats = run_ingest(pdf_path, db_path=DB_PATH, engine_name=engine, work=WORK_DIR)
 
     jobs.update_progress(con, job["id"], "Done.")
     return stats
