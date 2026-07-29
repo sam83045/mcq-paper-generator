@@ -227,6 +227,18 @@ auth/ingest/review/generation services, each independently deployable, each
 maybe with its own datastore) buys independent scaling this deployment has
 no use for, and would directly reopen decisions already made against it.
 
+**RESOLVED 2026-07-29 — frontend: server-rendered HTML + HTMX, not React.**
+Confirmed after phase 1 shipped using exactly this (`webapp/main.py` +
+Jinja2 templates + a locally-vendored `htmx.min.js`, no CDN dependency).
+FastAPI renders HTML directly; no separate JSON API layer, no npm/build
+step, no split frontend codebase. This includes the upcoming HITL review
+screen (page image left, editable fields right, Approve/Fix/Reject) — HTMX
+handles inline edit and partial-page swaps without needing full client-side
+state management. Same reasoning as every other infra-minimizing call in
+this doc: React would add a real second codebase (its own build tooling,
+`package.json`, `node_modules`) for a small on-premise tool, which cuts
+against both "minimal infrastructure" and "easily readable code."
+
 ---
 
 ## 5. Data model — what's new vs. `mvp/qbank/db.py`
@@ -399,3 +411,7 @@ decision:
 10. ~~Monolith vs. microservices?~~ **RESOLVED 2026-07-29: modular monolith,
     split only by CPU/GPU (two processes, one codebase, one DB), coordinated
     via the job table — no full microservices split.** (§4b)
+11. ~~React or server-rendered HTML?~~ **RESOLVED 2026-07-29: server-rendered
+    HTML + HTMX, confirmed after phase 1 shipped with it** — no React, no
+    separate frontend build/codebase, including for the upcoming HITL review
+    screen. (§4b)
