@@ -324,9 +324,12 @@ page sequence changes.
 Ordered so each phase is independently demoable and evaluable before the
 next starts — matches "iterative, evaluate in between."
 
-1. **Build the job table + single worker + dashboard skeleton** (§4a).
-   Ingest, judge scoring, and future embeddings all serialize through this
-   one mechanism. Everything below assumes it exists.
+1. ~~Build the job table + single worker + dashboard skeleton~~ **DONE
+   2026-07-29** (§4a). `qbank/jobs.py` + `webapp/worker.py` + `webapp/main.py`.
+   Tested end to end: queued a real ingest job through the dashboard, watched
+   it go queued → running → done, result matched the measured baseline
+   exactly. Ingest, judge scoring, and future embeddings all serialize
+   through this same mechanism.
 2. **Upload + digitize, no UI polish.** Wire file upload (PDF/PNG/JPG, single
    file or multi-file batch) to the existing ingest pipeline as an async job,
    with upload metadata (who/when) and exact-match duplicate detection (§5)
