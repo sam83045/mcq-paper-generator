@@ -207,6 +207,28 @@ Concrete implications of that choice:
 
 ---
 
+## 4b. Application architecture — RESOLVED 2026-07-29
+
+**Modular monolith, split only by CPU/GPU** — not a full microservices
+architecture. One shared codebase (`qbank/` core logic reused as-is per §1),
+one SQLite database, but exactly **two runtime processes**, matching the two
+Docker images already decided in §4:
+
+- **CPU process**: web UI, API, `generate.py`, the dashboard.
+- **GPU process**: ingest, judge — pulls jobs off the shared `job` table
+  (§4a) one at a time.
+
+There is no network API between the two, no service discovery, no
+independent scaling knob — **the job table *is* the coordination mechanism**
+between them, not a message broker or REST calls. This was the lower-cost
+option given everything already resolved: single box (§4), no k8s, no
+Celery/Redis (§4a), single org (§3). A full microservices split (separate
+auth/ingest/review/generation services, each independently deployable, each
+maybe with its own datastore) buys independent scaling this deployment has
+no use for, and would directly reopen decisions already made against it.
+
+---
+
 ## 5. Data model — what's new vs. `mvp/qbank/db.py`
 
 The MVP schema already has tables that exist unfilled for exactly this
@@ -371,3 +393,6 @@ decision:
    2026-07-29: exact-match check at upload time, flagged to the uploader as
    "100% match" — separate from and earlier than the embeddings-based
    near-duplicate detection already on the roadmap.** (§5)
+10. ~~Monolith vs. microservices?~~ **RESOLVED 2026-07-29: modular monolith,
+    split only by CPU/GPU (two processes, one codebase, one DB), coordinated
+    via the job table — no full microservices split.** (§4b)
