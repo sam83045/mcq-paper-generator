@@ -28,7 +28,7 @@ import time
 import traceback
 
 from qbank import db, jobs
-from qbank.ingest import run as run_ingest
+from qbank.ingest import run_batch as run_ingest_batch
 
 # Same data/ directory main.py uses - both processes must point at the same
 # database file. See the comment in main.py for why this isn't just
@@ -40,18 +40,28 @@ WORK_DIR = "data/work"
 def handle_ingest_job(con, job) -> dict:
     """Actually run the ingest pipeline for one "ingest" job.
 
-    `job` is the row from the job table. Its payload tells us which PDF to
-    scan and which OCR engine to use.
+    `job` is the row from the job table. Its payload tells us which file(s)
+    to scan (an upload can be one or more files - see build_page_sequence()
+    in qbank/ingest.py) and which OCR engine to use.
     """
     import json
 
     payload = json.loads(job["payload"] or "{}")
-    pdf_path = payload["pdf_path"]
+    file_paths = payload["file_paths"]
     engine = payload.get("engine", "rapidocr")
+    uploaded_by = payload.get("uploaded_by") or "unknown"
 
-    jobs.update_progress(con, job["id"], f"Scanning {pdf_path} with {engine}...")
+    jobs.update_progress(con, job["id"], f"Scanning {len(file_paths)} file(s) with {engine}...")
 
-    stats = run_ingest(pdf_path, db_path=DB_PATH, engine_name=engine, work=WORK_DIR)
+    # Each job gets its own work subfolder (named after the job id) so two
+    # uploads processed back-to-back never trip over each other's page
+    # images - the worker only ever runs one job at a time, but old work
+    # folders from earlier jobs should stay untouched for debugging.
+    job_work_dir = f"{WORK_DIR}/job_{job['id']}"
+    stats = run_ingest_batch(
+        file_paths, db_path=DB_PATH, engine_name=engine, work=job_work_dir,
+        source_label=f"upload by {uploaded_by}",
+    )
 
     jobs.update_progress(con, job["id"], "Done.")
     return stats

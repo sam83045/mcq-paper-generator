@@ -17,6 +17,7 @@ from .figures import find_figures
 from .tag import tag_question, difficulty_score, difficulty_from_scores
 from .answerkey import read_answer_sheet
 from . import db as dbm
+from . import dedup
 from .normalize import clean
 
 HEADER_GRADE = re.compile(r"Std\.?\s*[:.]?\s*(\d)\s*(?:st|nd|rd|th)?", re.I)
@@ -36,17 +37,82 @@ def rasterize(pdf_path, out_dir, dpi=300):
     return paths
 
 
+IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg")
+
+
+def build_page_sequence(file_paths, out_dir, dpi=300):
+    """Turn a batch of uploaded files into one ordered list of page images.
+
+    A user can upload several files at once - some might be multi-page
+    PDFs, others might be single photographed pages (PNG/JPG). This
+    function flattens all of that into the same shape the rest of ingest
+    already understands: a plain, ordered list of page image paths. A PDF
+    contributes one entry per page (in order); a plain image contributes
+    itself as a single page. Order in `file_paths` is preserved, so upload
+    the files in the order the pages should be read.
+    """
+    os.makedirs(out_dir, exist_ok=True)
+    page_paths = []
+    for file_path in file_paths:
+        ext = os.path.splitext(file_path)[1].lower()
+        if ext == ".pdf":
+            page_paths.extend(rasterize(file_path, out_dir, dpi))
+        elif ext in IMAGE_EXTENSIONS:
+            # Copy into out_dir so every page image lives in the same place,
+            # the same way rasterize() already does for PDF pages.
+            dest = os.path.join(out_dir, f"p{len(page_paths):02d}{ext}")
+            if not os.path.exists(dest):
+                with open(file_path, "rb") as src, open(dest, "wb") as dst:
+                    dst.write(src.read())
+            page_paths.append(dest)
+        else:
+            raise ValueError(f"Don't know how to read this file type: {file_path}")
+    return page_paths
+
+
 def run(pdf_path, db_path="questions.db", engine_name="paddle",
         work="work", dpi=300, limit_pages=None):
-    t0 = time.time()
+    """Ingest a single PDF. Kept exactly as-is (same signature, same
+    behavior) because mvp/'s frozen CLI and run_all.sh call this directly to
+    reproduce the originally measured MVP numbers - see mvp/FINDINGS.md.
+    New code (the app/ platform) should use run_batch() instead, which
+    accepts a whole upload - one or more files, not just one PDF.
+    """
     pages_dir = os.path.join(work, "pages")
-    assets_dir = os.path.join(work, "assets")
     page_paths = rasterize(pdf_path, pages_dir, dpi)
     if limit_pages:
         page_paths = page_paths[:limit_pages]
+    return run_from_pages(page_paths, os.path.basename(pdf_path), db_path,
+                          engine_name, work)
+
+
+def run_batch(file_paths, db_path="questions.db", engine_name="paddle",
+              work="work", dpi=300, limit_pages=None, source_label=None):
+    """Ingest a whole upload: one or more files (PDFs and/or images),
+    treated as a single logical document. This is what the platform's
+    upload form uses - see docs/architecture.md section 6.
+    """
+    pages_dir = os.path.join(work, "pages")
+    page_paths = build_page_sequence(file_paths, pages_dir, dpi)
+    if limit_pages:
+        page_paths = page_paths[:limit_pages]
+    if source_label is None:
+        source_label = ", ".join(os.path.basename(p) for p in file_paths)
+    return run_from_pages(page_paths, source_label, db_path, engine_name, work)
+
+
+def run_from_pages(page_paths, source_label, db_path="questions.db",
+                    engine_name="paddle", work="work"):
+    """The actual ingest pipeline, once we already have an ordered list of
+    page images to read - shared by both run() (one PDF) and run_batch()
+    (a whole upload, however it was packaged).
+    """
+    t0 = time.time()
+    assets_dir = os.path.join(work, "assets")
 
     engine = get_engine(engine_name)
     con = dbm.connect(db_path)
+    dedup.ensure_dedup_columns(con)
 
     meta = {"grade": None, "paper_name": None, "medium": None}
     all_q, per_page_boxes, subject = [], {}, None
@@ -94,7 +160,7 @@ def run(pdf_path, db_path="questions.db", engine_name="paddle",
     cur = con.execute(
         """INSERT INTO source_document(filename,title,board,grade,medium,paper_name,page_count)
            VALUES(?,?,?,?,?,?,?)""",
-        (os.path.basename(pdf_path), meta["paper_name"], "MSBSHSE",
+        (source_label, meta["paper_name"], "MSBSHSE",
          meta["grade"], meta["medium"], meta["paper_name"], len(page_paths)))
     source_id = cur.lastrowid
 
@@ -104,10 +170,17 @@ def run(pdf_path, db_path="questions.db", engine_name="paddle",
     scores = [difficulty_score(q, idx / max(1, n - 1)) for idx, q in enumerate(all_q)]
     difficulties = difficulty_from_scores(scores)
 
+    duplicates_found = 0
     for idx, q in enumerate(all_q):
         tags = tag_question(q, position_ratio=idx / max(1, n - 1), grade=meta["grade"],
                             difficulty=difficulties[idx])
         qid = dbm.insert_question(con, source_id, q, tags, ocr_conf=None)
+
+        # Exact-match dedup: flag it, don't drop it. A later review step
+        # decides what to do with a duplicate - we just make sure it's
+        # never silently invisible.
+        if dedup.check_and_record(con, qid, q.stem, q.options):
+            duplicates_found += 1
 
         # Join the OMR key on question number. The gate from the design doc:
         # an answer only counts as verified if the question itself parsed
@@ -137,6 +210,7 @@ def run(pdf_path, db_path="questions.db", engine_name="paddle",
         "questions_flagged": n - clean_n,
         "clean_rate": round(clean_n / n, 3) if n else 0,
         "approved_for_generation": approved,
+        "duplicates_found": duplicates_found,
         "figures_cropped": figs,
         "numbering_gaps": gaps,
         "meta": meta,

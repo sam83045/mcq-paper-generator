@@ -393,12 +393,17 @@ next starts — matches "iterative, evaluate in between."
    it go queued → running → done, result matched the measured baseline
    exactly. Ingest, judge scoring, and future embeddings all serialize
    through this same mechanism.
-2. **Upload + digitize, no UI polish.** Wire file upload (PDF/PNG/JPG, single
-   file or multi-file batch) to the existing ingest pipeline as an async job,
-   with upload metadata (who/when) and exact-match duplicate detection (§5)
-   included from the start — both are cheap and get harder to retrofit later.
-   Demoable as: upload a file, watch a job status, get rows in the DB, see a
-   "100% match" flag on a re-upload. No review yet.
+2. ~~Upload + digitize, no UI polish~~ **DONE 2026-07-29.**
+   `qbank/ingest.py` gained `build_page_sequence()` + `run_batch()`
+   (multi-file batches, PDFs and/or images, alongside the untouched
+   single-PDF `run()` mvp/ still uses) and `qbank/dedup.py` (exact-match
+   duplicate detection via a content hash, `duplicate_of_id` on `question`).
+   `app/webapp/main.py` gained a real multi-file upload form
+   (`POST /upload`); `worker.py` calls `run_batch()`. Tested end to end:
+   uploaded `sample.pdf` (98 found, 0 duplicates, matches the known
+   baseline exactly), then uploaded it again (`duplicates_found: 98` — every
+   question correctly matched). Re-verified the frozen `mvp/` baseline is
+   still byte-identical after these changes (96.2% recall, 16/16 correct).
 3. **HITL review queue.** The design already exists conceptually
    (`CLAUDE.md` roadmap item 4: page image left, editable fields right,
    Approve/Fix/Reject). Build this against the *existing* MVP-flagged

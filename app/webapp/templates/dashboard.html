@@ -15,6 +15,11 @@
     .status-done    { color: #1a7a1a; }
     .status-failed  { color: #b00020; }
     button { font-size: 14px; padding: 6px 14px; cursor: pointer; }
+    form.upload { margin: 16px 0; padding: 14px; border: 1px solid #ccc; border-radius: 4px; }
+    form.upload label { display: block; margin: 8px 0 3px; font-size: 13px; }
+    form.upload input, form.upload select { font-size: 14px; }
+    .demo-button { margin-top: 10px; }
+    .demo-button button { background: none; border: 1px solid #999; }
   </style>
 </head>
 <body>
@@ -22,13 +27,36 @@
   <p>This page shows every ingest job, live. It refreshes itself every 2 seconds
      - no need to reload the page by hand.</p>
 
-  <!-- Clicking this button tells the server "please scan sample.pdf".
-       hx-post sends the request; hx-target says "put whatever comes back
-       into the #job-list div below", which is how the table updates
-       instantly to show the new "queued" row. -->
-  <button hx-post="/jobs/ingest" hx-target="#job-list" hx-swap="innerHTML">
-    Run ingest on sample.pdf
-  </button>
+  <!-- A real upload: one or more files (a PDF, or several photographed
+       pages) treated as one document. hx-encoding tells HTMX to send this
+       as a multipart form (required for file uploads) instead of its usual
+       JSON. hx-target + hx-swap work the same as the button below: put
+       whatever the server sends back into #job-list, so the new row
+       appears immediately without a page reload. -->
+  <form class="upload" hx-post="/upload" hx-target="#job-list" hx-swap="innerHTML"
+        hx-encoding="multipart/form-data">
+    <label for="files">Paper file(s) - a PDF, or one or more photographed pages (PNG/JPG)</label>
+    <input type="file" id="files" name="files" multiple required>
+
+    <label for="uploaded_by">Your name</label>
+    <input type="text" id="uploaded_by" name="uploaded_by" required>
+
+    <label for="engine">OCR engine</label>
+    <select id="engine" name="engine">
+      <option value="rapidocr">RapidOCR (CPU, default)</option>
+      <option value="paddle">PaddleOCR (GPU)</option>
+    </select>
+
+    <button type="submit" style="margin-top:12px;">Upload &amp; digitize</button>
+  </form>
+
+  <!-- Clicking this button tells the server "please scan sample.pdf" - a
+       quick smoke test that doesn't need you to pick a file. -->
+  <p class="demo-button">
+    <button hx-post="/jobs/ingest" hx-target="#job-list" hx-swap="innerHTML">
+      Quick test: run ingest on the demo sample.pdf
+    </button>
+  </p>
 
   <!-- hx-trigger="every 2s" is what makes this div keep refreshing itself
        automatically, so you can watch a job go queued -> running -> done

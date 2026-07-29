@@ -9,6 +9,7 @@ Notable choices carried over from the design doc:
 """
 import sqlite3
 import json
+import os
 
 SCHEMA = """
 PRAGMA journal_mode=WAL;
@@ -110,6 +111,14 @@ CREATE INDEX IF NOT EXISTS ix_qt_tag    ON question_tag(tag_id);
 
 
 def connect(path="questions.db"):
+    # If path is e.g. "data/questions.db" and data/ doesn't exist yet
+    # (a brand new platform install, or the folder was just cleaned),
+    # sqlite3.connect() fails outright rather than creating it - unlike a
+    # bare filename in the current directory, which always works. Make sure
+    # the parent folder exists first so this works the same either way.
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
     con = sqlite3.connect(path)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)

@@ -20,8 +20,10 @@ using HTMX (a small JavaScript library that lets plain HTML "poll" a URL
 and swap in the new content - no need to write custom JavaScript for it).
 """
 import os
+import uuid
+from typing import List
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, UploadFile, File, Form
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -32,8 +34,12 @@ from qbank import db, jobs
 # own live database and working files - separate from mvp/, which is frozen
 # as a historical record of the original measured MVP run (see FINDINGS.md).
 DB_PATH = "data/questions.db"
-# Phase 2 replaces this with a real upload form. Until then, the "Run
-# ingest" button just re-scans the one demo file we already have.
+# Where uploaded files get saved, one subfolder per upload (a "batch" -
+# see docs/architecture.md section 6: an upload can be several files at
+# once, e.g. a handful of photographed pages, not just one PDF).
+UPLOADS_DIR = "data/uploads"
+# The old quick-test button - kept around as a convenient smoke test
+# separate from the real upload form below.
 SAMPLE_PDF = "mvp/sample.pdf"
 
 app = FastAPI(title="Question Bank - Job Dashboard")
@@ -80,19 +86,58 @@ def jobs_table(request: Request):
 
 @app.post("/jobs/ingest", response_class=HTMLResponse)
 def start_ingest_job(request: Request):
-    """Button handler: queue up a new ingest job for the sample PDF.
-
-    Phase 2 (per docs/architecture.md) will replace the hardcoded sample
-    PDF here with a real file-upload form. For now this just proves the
-    queue -> worker -> dashboard loop actually works end to end.
+    """Quick-test button: queue up a new ingest job for the demo PDF, no
+    upload needed. Handy for a fast smoke test that the queue -> worker ->
+    dashboard loop still works, separate from the real upload form below.
     """
     con = get_db()
     jobs.create_job(
         con,
         job_type="ingest",
-        payload={"pdf_path": SAMPLE_PDF, "engine": "rapidocr"},
+        payload={"file_paths": [SAMPLE_PDF], "engine": "rapidocr", "uploaded_by": "demo button"},
     )
     # Return the refreshed table so the new "queued" row shows up right away.
+    job_rows = jobs.list_jobs(con)
+    return templates.TemplateResponse(
+        "_job_list.html", {"request": request, "jobs": job_rows}
+    )
+
+
+@app.post("/upload", response_class=HTMLResponse)
+async def upload_files(
+    request: Request,
+    files: List[UploadFile] = File(...),
+    uploaded_by: str = Form(...),
+    engine: str = Form("rapidocr"),
+):
+    """Real upload form handler.
+
+    Saves every uploaded file to its own batch folder, then queues ONE
+    ingest job covering all of them together - an upload can be a single
+    PDF or several photographed pages at once (see build_page_sequence()
+    in qbank/ingest.py), but it's always processed as one logical document.
+    """
+    batch_id = uuid.uuid4().hex[:12]
+    batch_dir = os.path.join(UPLOADS_DIR, batch_id)
+    os.makedirs(batch_dir, exist_ok=True)
+
+    saved_paths = []
+    for uploaded in files:
+        # os.path.basename() strips any directory components a browser or a
+        # malicious client might sneak into the filename, so a saved file
+        # can never land outside batch_dir.
+        safe_name = os.path.basename(uploaded.filename)
+        dest_path = os.path.join(batch_dir, safe_name)
+        with open(dest_path, "wb") as f:
+            f.write(await uploaded.read())
+        saved_paths.append(dest_path)
+
+    con = get_db()
+    jobs.create_job(
+        con,
+        job_type="ingest",
+        payload={"file_paths": saved_paths, "engine": engine, "uploaded_by": uploaded_by},
+    )
     job_rows = jobs.list_jobs(con)
     return templates.TemplateResponse(
         "_job_list.html", {"request": request, "jobs": job_rows}
