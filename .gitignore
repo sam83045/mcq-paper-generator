@@ -7,7 +7,7 @@ mvp/work/
 mvp/work_r/
 mvp/out/
 mvp/assets/
-mvp/questions.db
+mvp/questions.db*
 mvp/*.png
 
 # Copyrighted source scan - do not redistribute (see CLAUDE.md "Copyright note")

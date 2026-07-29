@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Question Bank - Job Dashboard</title>
+  <script src="/static/htmx.min.js"></script>
+  <style>
+    /* Nothing fancy - just enough styling to make the table easy to read. */
+    body { font-family: Georgia, serif; max-width: 900px; margin: 40px auto; color: #222; }
+    h1 { font-size: 20px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #ddd; font-size: 14px; }
+    .status-queued  { color: #a66a00; }
+    .status-running { color: #0060c0; }
+    .status-done    { color: #1a7a1a; }
+    .status-failed  { color: #b00020; }
+    button { font-size: 14px; padding: 6px 14px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Job Dashboard</h1>
+  <p>This page shows every ingest job, live. It refreshes itself every 2 seconds
+     - no need to reload the page by hand.</p>
+
+  <!-- Clicking this button tells the server "please scan sample.pdf".
+       hx-post sends the request; hx-target says "put whatever comes back
+       into the #job-list div below", which is how the table updates
+       instantly to show the new "queued" row. -->
+  <button hx-post="/jobs/ingest" hx-target="#job-list" hx-swap="innerHTML">
+    Run ingest on sample.pdf
+  </button>
+
+  <!-- hx-trigger="every 2s" is what makes this div keep refreshing itself
+       automatically, so you can watch a job go queued -> running -> done
+       without touching anything. -->
+  <div id="job-list"
+       hx-get="/jobs-table"
+       hx-trigger="every 2s"
+       hx-swap="innerHTML">
+    {% include "_job_list.html" %}
+  </div>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!--
+  This is just the table part of the dashboard, kept in its own file so it
+  can be reused two ways:
+    1. included inside dashboard.html when the page first loads
+    2. sent back on its own every time HTMX polls /jobs-table or after the
+       "Run ingest" button is clicked
+
+  Keeping it separate means we never have to duplicate the table markup.
+-->
+{% if not jobs %}
+  <p><em>No jobs yet - click the button above to start one.</em></p>
+{% else %}
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Type</th>
+      <th>Status</th>
+      <th>Progress</th>
+      <th>Started</th>
+      <th>Result</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for job in jobs %}
+    <tr>
+      <td>{{ job.id }}</td>
+      <td>{{ job.job_type }}</td>
+      <td class="status-{{ job.status }}">{{ job.status }}</td>
+      <td>{{ job.progress_message or "" }}</td>
+      <td>{{ job.started_at or "-" }}</td>
+      <td>
+        {% if job.status == "done" %}
+          <details>
+            <summary>view</summary>
+            <pre>{{ job.result }}</pre>
+          </details>
+        {% elif job.status == "failed" %}
+          <details>
+            <summary style="color:#b00020">error</summary>
+            <pre>{{ job.error_message }}</pre>
+          </details>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
