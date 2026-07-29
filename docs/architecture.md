@@ -477,3 +477,16 @@ decision:
     just the stem.** No handling anywhere in the pipeline or schema today.
     Recommended default: flag for HITL rather than attempt per-option
     figure extraction in v1. (§6)
+
+    **Confirmed real, not hypothetical** — Q56 in the sample ("Which of the
+    following figure is exactly similar to the given figure?", a spatial-
+    reasoning item with 4 pattern-grid options) hits this exactly. Checked
+    what the pipeline actually produced: options came back as `''`, `'☆'`,
+    `'△ 2 O'`, `'文 △ 4 o'` — OCR noise from trying to read line-drawings as
+    text. **The safety gate holds** (flagged `blank option`, stays `raw`,
+    never reaches an approved paper) — but HITL review gets zero help on
+    this question type: no figure crops for the options, just noise text
+    next to the original scan. Implication for the review UI (roadmap phase
+    3): for this question type, "editable fields right" needs an
+    **attach-image-as-option-content** action, not just a text edit box —
+    plain text editing has nothing useful to start from here.
