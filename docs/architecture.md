@@ -344,6 +344,42 @@ the unchanged per-page loop over it. The eligibility gate itself
 does not change at all; only how the input batch gets turned into an ordered
 page sequence changes.
 
+**RESOLVED 2026-07-29 — figure-based answer-key discrepancies go to HITL,
+not the automated gate.** While fixing a PaddleOCR-specific `segment.py`
+regression, found that questions requiring visual interpretation to answer
+(a shaded-grid figure, a clock face) are exactly where a book's own printed
+answer key and a hand-transcribed verification fixture are most likely to
+disagree — a human transcriber can mis-solve a figure the same way an OCR
+pipeline can mis-read text. Confirmed by direct inspection (cropping the
+actual OMR bubble and the actual question figure) that the pipeline was
+reading both correctly in the one case that came up; the disagreement was
+between the book's key and the test fixture, not a parsing bug. No gate or
+threshold change: this is precisely what HITL review exists for. **Don't
+try to make the automated `margin ≥ 0.25` gate smarter about figure
+questions specifically** — it was never meant to validate answer
+*correctness* against external truth, only bubble-fill *confidence*.
+
+**OPEN — figures in the OPTIONS, not just the stem.** Everything above (and
+`figures.py`) assumes a figure belongs to the question *stem* — it gets
+anchored into `q.stem` as a `[[FIG:id]]` token, lead or trail. There's no
+handling anywhere in the pipeline for a question where the **options
+themselves are images** (e.g. "which shape comes next" with four small
+diagrams instead of four text strings) — `option.text` is `NOT NULL` text
+only; there's no per-option asset reference in the schema, and
+`figures.py`'s `attach_to_questions` has no concept of "this blob belongs to
+option 3," only "this blob belongs to question N." A question with
+image-based options would currently either get its figure mis-anchored into
+the stem, or silently produce blank/garbage option text. Given `CLAUDE.md`
+already calls inline figure recall "the real open problem" at 50% for the
+*simpler* stem-only case, figure-based options are a harder version of the
+same unsolved problem, not a new one. Recommend: **for v1, if any option
+looks like it isn't clean OCR-able text (an image blob overlapping an
+option's column), flag the whole question for HITL rather than attempting
+per-option figure extraction** — consistent with "a wrong/missing answer
+gets flagged, never guessed." Building real per-option figure extraction is
+a `CLAUDE.md` roadmap-item-1-sized effort (annotation + fine-tune), not
+something to bolt on incidentally here.
+
 ---
 
 ## 7. Phased / agile roadmap
@@ -433,3 +469,11 @@ decision:
 12. ~~Should the platform keep growing inside mvp/?~~ **RESOLVED 2026-07-29:
     no — `qbank/` promoted to the repo root, platform moved to a new `app/`,
     `mvp/` frozen as a historical record.** (§1)
+13. ~~Should the eligibility gate be hardened against figure-based
+    answer-key discrepancies (book vs. hand-transcribed ground truth)?~~
+    **RESOLVED 2026-07-29: no — HITL review is the right place for this,
+    not the automated gate.** (§6)
+14. **STILL OPEN — questions where the OPTIONS themselves are figures, not
+    just the stem.** No handling anywhere in the pipeline or schema today.
+    Recommended default: flag for HITL rather than attempt per-option
+    figure extraction in v1. (§6)

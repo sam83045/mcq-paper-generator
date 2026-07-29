@@ -23,7 +23,18 @@ def strip_marker_chars(text: str) -> str:
 
 # A question starts at a line-leading "12." or "12)"
 Q_START = re.compile(r"^\s*(\d{1,3})\s*[.)]\s*")
-SECTION = re.compile(r"\.{2,}\s*(Maths|Mathematics|Intelligence|Science|Reasoning|English)\s*\.{2,}", re.I)
+# Section header dividers look like "...... Maths ......". Requires 2+ dots
+# on at least ONE side (not necessarily both) - PP-OCRv6 was observed
+# dropping the leading dot-run as its own near-empty text box, which a
+# both-sides requirement would silently miss (subject tracking would just
+# never update). Still requires real dots adjacent to the word on the
+# matching side, so a bare mention of "Science" in ordinary text won't
+# false-positive as a section break.
+SECTION = re.compile(
+    r"\.{2,}\s*(Maths|Mathematics|Intelligence|Science|Reasoning|English)\s*\.{2,}"
+    r"|\.{2,}\s*(Maths|Mathematics|Intelligence|Science|Reasoning|English)\b"
+    r"|\b(Maths|Mathematics|Intelligence|Science|Reasoning|English)\s*\.{2,}",
+    re.I)
 FOOTER = re.compile(
     r"(STD\.?\s*[:.]|Practice\s+Paper|Page\s+\d+|^\d{1,2}$|\.\s*\(\s*\d{1,3}\s*\)\s*\.)",
     re.I)
@@ -119,7 +130,7 @@ def split_options(text: str):
     return stem, opts
 
 
-def detect_option_columns(lines: List[Line], min_evidence: int = 3):
+def detect_option_columns(lines: List[Line], min_evidence: int = 2):
     """Find the x-position of the four option columns, page-wide.
 
     The decisive observation from this corpus: OCR drops circled markers
@@ -129,6 +140,16 @@ def detect_option_columns(lines: List[Line], min_evidence: int = 3):
 
     So we learn the column x-positions from the markers OCR *did* read, then
     use those positions to recover the options whose markers it dropped.
+
+    min_evidence was 3 originally; lowered to 2 after PaddleOCR/PP-OCRv6
+    showed a steep marker-survival drop-off toward the later columns (a
+    page measured at ①=15, ②=4, ③=2, ④=1 occurrences) - 3 was too strict
+    a floor for an engine that unevenly degrades by column position, not
+    just uniformly at random. Interpolation below now works from as few as
+    2 known columns for the same reason: requiring 3 real anchors meant a
+    single further-degraded page lost column recovery entirely, for every
+    question on it at once, rather than just the options nearest the weak
+    column.
     """
     seen = {1: [], 2: [], 3: [], 4: []}
     for ln in lines:
@@ -140,11 +161,12 @@ def detect_option_columns(lines: List[Line], min_evidence: int = 3):
     for k, xs in seen.items():
         if len(xs) >= min_evidence:
             cols[k] = statistics.median(xs)
-    if len(cols) < 3:
+    if len(cols) < 2:
         return None
-    # Interpolate any column we never saw, using the regular pitch.
+    # Interpolate any column we never saw, using the regular pitch computed
+    # from whichever known columns we do have (2, 3, or all 4).
     known = sorted(cols.items())
-    if len(cols) == 3:
+    if len(cols) < 4:
         ks = [k for k, _ in known]
         pitch = statistics.median(
             [(cols[b] - cols[a]) / (b - a) for a, b in zip(ks, ks[1:])])
@@ -311,7 +333,8 @@ def parse_page(boxes: List[TextBox], page_no: int, subject_hint=None, last_num=N
             continue
         m_sec = SECTION.search(t)
         if m_sec:
-            subject = m_sec.group(1).title()
+            # Exactly one of the 3 alternatives fired, so exactly one group is set.
+            subject = next(g for g in m_sec.groups() if g).title()
             if subject.lower() == "mathematics":
                 subject = "Maths"
             continue
