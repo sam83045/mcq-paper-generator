@@ -16,8 +16,12 @@ RUN python3 -m pip install --no-cache-dir --upgrade pip
 # wheels (the 571MB cudnn one) mid-stream with a connection reset that pip's
 # own retry doesn't recover from. Wrap the whole install in an outer retry
 # loop so a transient reset restarts pip cleanly instead of failing the build.
+# 3.0.0 (this index's oldest build) can't load the PP-OCRv6 models paddleocr
+# downloads by default - its inference engine rejects the model's PIR
+# attribute format ("Type of attribute: strides is not right"). Pinned to the
+# latest available (3.3.1) instead.
 RUN for i in 1 2 3 4 5; do \
-      python3 -m pip install --no-cache-dir --timeout=90 --retries=5 paddlepaddle-gpu==3.0.0 \
+      python3 -m pip install --no-cache-dir --timeout=90 --retries=5 paddlepaddle-gpu==3.3.1 \
         -i https://www.paddlepaddle.org.cn/packages/stable/cu126/ && exit 0; \
       echo "pip install attempt $i failed, retrying in 10s..." >&2; \
       sleep 10; \
@@ -30,5 +34,11 @@ RUN for i in 1 2 3; do \
       sleep 10; \
     done; \
     echo "all attempts failed" >&2; exit 1
+
+# libpaddle.so needs libgomp1 (GNU OpenMP) at runtime - added as its own late
+# layer (not merged into the first apt-get) so this fix doesn't invalidate the
+# cached pip-install layers above on rebuild.
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
 
 CMD ["bash"]
