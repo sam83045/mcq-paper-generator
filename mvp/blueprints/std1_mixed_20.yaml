@@ -1,0 +1,14 @@
+name: "Std 1 - Practice Paper (Generated)"
+subtitle: "Maths, Intelligence & Science"
+grade: 1
+total: 20
+duration_min: 45
+footer: "STD.: 1 / Generated Paper"
+figures_allowed: true
+max_per_topic: 3
+constraints:
+  - subject: Maths
+    count: 13
+  - subject: Science
+    count: 7
+  - difficulty: {easy: 0.4, medium: 0.4, hard: 0.2}

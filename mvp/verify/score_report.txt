@@ -1,0 +1,43 @@
+Ground truth questions      : 26
+Found by pipeline           : 25  (recall 96.2%)
+Missed entirely             : [4]
+
+--- ALL extracted questions ---
+  all 4 options exact       : 17/25  (68.0%)
+  option-level accuracy     : 78/100  (78.0%)
+  answer key correct        : 23/25  (92.0%)
+
+--- APPROVED subset (what would reach a generated paper) ---
+  approved                  : 16
+  all 4 options exact       : 15/16  (93.8%)
+  answer key correct        : 16/16  (100.0%)
+
+--- Figures ---
+  questions with a figure   : 3/6 detected
+
+--- per question ---
+  OK  Q  1 [approved] options 4/4  answer ok
+  XX  Q  2 [raw     ] options 0/4  answer ok
+  XX  Q  3 [raw     ] options 0/4  answer ok
+  XX  Q  5 [raw     ] options 2/4  answer ok
+  OK  Q  6 [approved] options 4/4  answer ok
+  OK  Q  7 [approved] options 4/4  answer ok
+  OK  Q  8 [approved] options 4/4  answer ok
+  OK  Q  9 [approved] options 4/4  answer ok
+  OK  Q 10 [approved] options 4/4  answer ok
+  OK  Q 11 [approved] options 4/4  answer ok
+  OK  Q 12 [approved] options 4/4  answer ok
+  OK  Q 13 [approved] options 4/4  answer ok
+  OK  Q 14 [raw     ] options 4/4  answer ok
+  ~   Q 15 [raw     ] options 3/4  answer ok
+  OK  Q 16 [raw     ] options 4/4  answer ok
+  XX  Q 17 [raw     ] options 0/4  answer WRONG
+  OK  Q 18 [approved] options 4/4  answer ok
+  OK  Q 19 [approved] options 4/4  answer ok
+  ~   Q 20 [approved] options 3/4  answer ok
+  OK  Q 21 [approved] options 4/4  answer ok
+  XX  Q 22 [raw     ] options 0/4  answer WRONG
+  OK  Q 23 [approved] options 4/4  answer ok
+  OK  Q 24 [approved] options 4/4  answer ok
+  OK  Q 25 [approved] options 4/4  answer ok
+  XX  Q 26 [raw     ] options 2/4  answer ok

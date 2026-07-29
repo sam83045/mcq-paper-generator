@@ -1,0 +1,21 @@
+# Local Claude Code runtime state
+.claude/
+
+# --- mvp/ pipeline: reproducible or copyrighted-source artifacts ---
+# Regenerate via mvp/run_all.sh; see mvp/README.md
+mvp/work/
+mvp/work_r/
+mvp/out/
+mvp/assets/
+mvp/questions.db
+mvp/*.png
+
+# Copyrighted source scan - do not redistribute (see CLAUDE.md "Copyright note")
+mvp/sample.pdf
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/

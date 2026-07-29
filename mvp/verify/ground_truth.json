@@ -1,0 +1,31 @@
+{
+  "_note": "Hand-transcribed from pages 0-1 of the source scan by reading the image directly. Used to measure the pipeline honestly rather than trusting its own self-report.",
+  "questions": {
+    "1":  {"stem": "Which of the following number is very close to number 100 ?", "options": ["107", "110", "95", "89"], "answer": 3},
+    "2":  {"stem": "Write 212 in words.", "options": ["Two hundred two", "Two hundred twelve", "Two hundred twenty one", "Two hundred twenty"], "answer": 2},
+    "3":  {"stem": "Two days = how many hours ?", "options": ["24 hr", "72 hr", "36 hr", "48 hr"], "answer": 4},
+    "4":  {"stem": "If digit 7 is at tens place then what is the place value of 7 ?", "options": ["70", "7", "700", "None of these"], "answer": 1},
+    "5":  {"stem": "Write this number.", "options": ["430", "43", "043", "403"], "answer": 4, "has_figure": true},
+    "6":  {"stem": "Write 72 in expanded form.", "options": ["7 + 2", "70 + 2", "70 + 20", "7 + 20"], "answer": 2},
+    "7":  {"stem": "Which of the following number is the greatest number ?", "options": ["56", "69", "97", "101"], "answer": 4},
+    "8":  {"stem": "What is the place value of 6 in the number 567 ?", "options": ["6", "600", "60", "None of these"], "answer": 3},
+    "9":  {"stem": "Write one hundred and nine in number.", "options": ["101", "109", "190", "901"], "answer": 2},
+    "10": {"stem": "Anita had 12 yellow ballons and 25 red ballons then how many total ballons she had ?", "options": ["37", "27", "13", "47"], "answer": 1},
+    "11": {"stem": "44 less than 88 means how much ?", "options": ["88", "33", "22", "44"], "answer": 4},
+    "12": {"stem": "87 + 12 = how much ?", "options": ["12", "75", "87", "99"], "answer": 4},
+    "13": {"stem": "How many circles are present in the given figure ?", "options": ["3", "5", "4", "1"], "answer": 2, "has_figure": true},
+    "14": {"stem": "T T T T U U U = ?", "options": ["34", "33", "43", "44"], "answer": 3, "has_figure": true},
+    "15": {"stem": "Write 5 in ordinal number.", "options": ["Fifth", "Fourth", "Third", "Second"], "answer": 1},
+    "16": {"stem": "86 - 52 = how much ?", "options": ["44", "34", "24", "54"], "answer": 2},
+    "17": {"stem": "How many parts are unshaded in the given figure ?", "options": ["5", "4", "3", "7"], "answer": 1, "has_figure": true},
+    "18": {"stem": "Number series - 75, 67, 13, 21, 72, 79, 85, 97, 12, 69, 70. Which of the following is the greatest number in the above series.", "options": ["75", "79", "97", "85"], "answer": 3},
+    "19": {"stem": "7 Tens + 8 units = then = ?", "options": ["78", "87", "77", "708"], "answer": 1},
+    "20": {"stem": "Which of the following number come just before 75 ?", "options": ["73", "72", "76", "74"], "answer": 4},
+    "21": {"stem": "25 more than 54 means how much ?", "options": ["69", "79", "89", "None of these"], "answer": 2},
+    "22": {"stem": "One hour before the time shown in the watch means at what time ?", "options": ["7 O'clock", "6 O' clock", "5 O'clock", "9 O'clock"], "answer": 1, "has_figure": true},
+    "23": {"stem": "What is the place value of 2 in the number 209 ?", "options": ["2", "20", "200", "202"], "answer": 3},
+    "24": {"stem": "47 - ? = 25.", "options": ["12", "32", "42", "22"], "answer": 4},
+    "25": {"stem": "Write eighteenth in ordinal symbol.", "options": ["18st", "18th", "18rd", "18nd"], "answer": 2},
+    "26": {"stem": "Write the number shown in figure.", "options": ["241", "243", "242", "245"], "answer": 3, "has_figure": true}
+  }
+}
